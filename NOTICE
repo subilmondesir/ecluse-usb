@@ -1,0 +1,11 @@
+ECLUSE-USB
+Copyright 2026 XARKEZION and ECLUSE-USB contributors.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party material
+--------------------
+* Terminal skins (vendor/scene-terminal/peaux/*.json) and the trimmed terminal rendering kit
+  (vendor/scene-terminal/mod.mjs) are the author's own work, published here under the same licence.
+* The logo (LOGO in vue.mjs) is an original drawing in plain block characters; no third-party font or artwork is used.
+* Tests use @std/assert from JSR (MIT). There is no runtime dependency.

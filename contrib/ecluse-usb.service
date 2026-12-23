@@ -1,0 +1,17 @@
+# Exemple d'unité systemd UTILISATEUR pour le gardien d'ECLUSE-USB (ouvre l'interface quand un disque USB est branché).
+# Remplacez /CHEMIN/VERS/deno et /CHEMIN/VERS/ecluse-usb, puis :
+#   cp contrib/ecluse-usb.service ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now ecluse-usb.service
+# Retrait : systemctl --user disable --now ecluse-usb.service && rm ~/.config/systemd/user/ecluse-usb.service
+[Unit]
+Description=ECLUSE-USB — gardien des disques USB (ouvre l'interface au branchement)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/CHEMIN/VERS/deno run --allow-read=/proc,/run/user --allow-env=XDG_RUNTIME_DIR,XDG_STATE_HOME,HOME,LANG,LC_ALL,LC_MESSAGES,ECLUSE_USB_LANG --allow-run=gdbus,lsblk,pkcheck,notify-send,gnome-terminal,konsole,xterm /CHEMIN/VERS/ecluse-usb/gardien-cli.mjs
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

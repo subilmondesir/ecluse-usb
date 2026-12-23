@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check
+        run: deno check cli.mjs mcp.mjs gardien-cli.mjs
+      - name: Tests
+        run: deno task test
+      - name: Tests, then mutants (each sabotage must turn the suite red)
+        run: bash test.sh

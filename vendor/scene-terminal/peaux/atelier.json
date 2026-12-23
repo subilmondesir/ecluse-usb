@@ -1,0 +1,17 @@
+{
+  "nom": "atelier",
+  "titre": "Atelier",
+  "couleurs": {
+    "papier": "#F4EBDD",
+    "encre": "#3E2C1F"
+  },
+  "encres": {},
+  "sens": {
+    "ok": "#3F6B5A",
+    "warn": "#9A7224",
+    "bad": "#9C3F27",
+    "info": "#7B7266",
+    "decide": "#2C5F73",
+    "neutral": "#B4A78F"
+  }
+}

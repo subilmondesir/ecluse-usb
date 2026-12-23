@@ -1,0 +1,17 @@
+{
+  "nom": "neo-brutal",
+  "titre": "Néo-brutal",
+  "couleurs": {
+    "papier": "#F2F0E9",
+    "encre": "#0B0B0B"
+  },
+  "encres": {},
+  "sens": {
+    "ok": "#1F8A4C",
+    "warn": "#F2C230",
+    "bad": "#D7261E",
+    "info": "#1D4FC4",
+    "decide": "#0B0B0B",
+    "neutral": "#BDB8AA"
+  }
+}

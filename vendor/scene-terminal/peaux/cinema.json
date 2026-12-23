@@ -1,0 +1,17 @@
+{
+  "nom": "cinema",
+  "titre": "Cinéma",
+  "couleurs": {
+    "papier": "#F6F1E7",
+    "encre": "#1B1A18"
+  },
+  "encres": {},
+  "sens": {
+    "ok": "#3E7C59",
+    "warn": "#A2741C",
+    "bad": "#B4532A",
+    "info": "#5B7F95",
+    "decide": "#0E7490",
+    "neutral": "#8C8577"
+  }
+}

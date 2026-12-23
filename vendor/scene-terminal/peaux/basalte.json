@@ -1,0 +1,17 @@
+{
+  "nom": "basalte",
+  "titre": "Basalte",
+  "couleurs": {
+    "papier": "#101010",
+    "encre": "#EEEEEA"
+  },
+  "encres": {},
+  "sens": {
+    "ok": "#A5D6A7",
+    "warn": "#E4BB72",
+    "bad": "#DB7777",
+    "info": "#83B8D6",
+    "decide": "#EEEEEA",
+    "neutral": "#6E6E6E"
+  }
+}

@@ -1,0 +1,7 @@
+# build output
+/ecluse-usb
+/ecluse-usb-*
+*.sha256
+# editor / OS
+.DS_Store
+*.swp

@@ -1,0 +1,43 @@
+{
+  "nom": "riso",
+  "titre": "Riso",
+  "couleurs": {
+    "papier": "#F2ECDF",
+    "encre": {
+      "surimpression": [
+        "vermillon",
+        "prusse"
+      ]
+    }
+  },
+  "encres": {
+    "vermillon": "#C8402A",
+    "prusse": "#1D5E86"
+  },
+  "sens": {
+    "ok": {
+      "encre": "prusse"
+    },
+    "warn": {
+      "encre": "vermillon",
+      "trame": 0.6
+    },
+    "bad": {
+      "encre": "vermillon"
+    },
+    "info": {
+      "encre": "prusse",
+      "trame": 0.65
+    },
+    "decide": {
+      "surimpression": [
+        "vermillon",
+        "prusse"
+      ]
+    },
+    "neutral": {
+      "encre": "prusse",
+      "trame": 0.35
+    }
+  }
+}
