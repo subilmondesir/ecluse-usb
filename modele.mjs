@@ -43,16 +43,17 @@ export function avancement(c) { return { fait: c.prevu.filter((e) => etatEtape(c
  * @param {Modele} m @param {import("./coeur.mjs").Bloc[]} blocs `blockdevices` de lsblk
  * @param {Record<string,string>} [options] options de montage par partition (`sdb1` → `rw,nosuid…`) pour le drapeau probable
  * @param {number} [maintenant] horodatage (ms) des toasts, pour leur expiration
+ * @param {Set<string>} [propres] disques dont un AUTRE processus a annoncé le démontage complet (marqueurs) : leur disparition n'est jamais un retrait brutal
  * @returns {{modele:Modele, notifications:Notification[]}}
  */
-export function majInventaire(m, blocs, options = {}, maintenant = 0) {
+export function majInventaire(m, blocs, options = {}, maintenant = 0, propres = new Set()) {
   const tous = inventaire(blocs), usb = tous.filter((d) => d.usb), delta = comparer(m.vus, tous);
   /** @type {Notification[]} */ const notes = [];
   /** @type {Alerte[]} */ let alertes = m.alertes.slice();
   let cartes = m.cartes.slice();
 
   // Un disque que NOUS rangeons (rangement en cours ou verdict affiché) qui disparaît n'est jamais un retrait brutal, même si le dernier inventaire le montrait encore monté.
-  const brutaux = delta.brutaux.filter((d) => !m.cartes.some((c) => c.disque.nom === d.nom && c.phase !== "repos"));
+  const brutaux = delta.brutaux.filter((d) => !propres.has(d.nom) && !m.cartes.some((c) => c.disque.nom === d.nom && c.phase !== "repos"));
   for (const d of brutaux) {
     alertes = alertes.filter((a) => a.id !== `brutal:${d.nom}`).concat({
       id: `brutal:${d.nom}`, sens: "bad", titre: t("note.abrupt_title", { nom: d.nom }),
@@ -62,7 +63,7 @@ export function majInventaire(m, blocs, options = {}, maintenant = 0) {
   }
   for (const d of delta.retraits.filter((x) => !brutaux.includes(x))) {
     const c = cartes.find((x) => x.disque.nom === d.nom);
-    if (c && c.phase === "fini" && c.verdict?.etat === "debranchable") notes.push({ type: "retire-propre", disque: d.nom, sens: "ok", titre: "ECLUSE-USB", texte: t("note.clean_removed", { nom: d.nom }), cloche: false, bulle: false });
+    if ((c && c.phase === "fini" && c.verdict?.etat === "debranchable") || propres.has(d.nom)) notes.push({ type: "retire-propre", disque: d.nom, sens: "ok", titre: "ECLUSE-USB", texte: t("note.clean_removed", { nom: d.nom }), cloche: false, bulle: false });
   }
   // une carte ENGAGÉE (rangement en cours, ou verdict affiché) survit à la disparition du disque : c'est là que « vous pouvez débrancher » doit rester lisible
   cartes = cartes.filter((c) => c.phase !== "repos" || usb.some((d) => d.nom === c.disque.nom));

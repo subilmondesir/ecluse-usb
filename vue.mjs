@@ -177,7 +177,7 @@ function pied(ctx) {
 export function ecran(ctx, m, image, rows) {
   const col = ctx.couleur;
   const entete = (/** @type {string[]} */ l0) => {
-    const nb = m.cartes.length, puces = `${ctx.peauNom ? `${doux(col)}${t("view.skin")} ${z(col)}${sens(ctx, "info")}${ctx.peauNom}${z(col)}  ` : ""}${doux(col)}${t("view.disks", { n: nb })}${z(col)}`;
+    const nb = m.cartes.length, puces = `${ctx.peauNom ? `${doux(col)}${t("view.skin")} ${z(col)}${sens(ctx, "info")}${ctx.peauNom}${z(col)}  ` : ""}${doux(col)}${t(nb === 1 ? "view.disk_one" : "view.disks", { n: nb })}${z(col)}`;
     const gauche = `${gras(col)}ECLUSE-USB${z(col)} ${doux(col)}· ${t("view.tagline")}${z(col)}`, vide = Math.max(ctx.cols - 4 - largeurVisible(gauche) - largeurVisible(puces), 2);
     const regle = `  ${doux(col)}${(u8(ctx) ? "─" : "-").repeat(Math.max(ctx.cols - 4, 4))}${z(col)}`;
     return l0.length > 1 ? [...l0, `  ${gauche}${" ".repeat(vide)}${puces}`, regle] : [`${l0[0]}  ${doux(col)}${t("view.tagline_short")}${z(col)}${" ".repeat(Math.max(ctx.cols - 4 - largeurVisible(l0[0]) - 15 - largeurVisible(puces), 2))}${puces}`, regle];

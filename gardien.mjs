@@ -16,7 +16,7 @@ export function ligneJournal(evt, champs, texte) { return `event=${evt}${Object.
 export const TERMINAUX = Object.freeze([["gnome-terminal", "--"], ["konsole", "-e"], ["xterm", "-e"]]);
 /** Permissions Deno de l'INTERFACE ouverte par le gardien (nominatives). `runtime` : dossier d'exécution de l'utilisateur (fichier de pid) ; `etat` : dossier du journal. @param {string} runtime @param {string} [etat] @returns {string[]} */
 export function permissionsInterface(runtime, etat) {
-  return ["--allow-read", "--allow-env", `--allow-write=${runtime}/ecluse-usb.pid${etat ? `,${etat}` : ""}`, "--allow-run=lsblk,findmnt,udisksctl,lsof,sync,notify-send"];
+  return ["--allow-read", "--allow-env", `--allow-write=${runtime}/ecluse-usb.pid,${runtime}/ecluse-usb${etat ? `,${etat}` : ""}`, "--allow-run=lsblk,findmnt,udisksctl,lsof,sync,notify-send"];
 }
 
 /** Une ligne de `gdbus monitor` concerne-t-elle un disque ou un bloc d'UDisks2 ? @param {string} ligne */

@@ -2,13 +2,14 @@
 // (objet JSON public, lignes lisibles, code de sortie). Aucune ne lit l'écran ni ne quitte le processus : cli.mjs imprime et sort. Tout est donc testable avec de faux outils.
 
 import { aPlat, commande, comparer, empreinte, inventaire, montes, occupants, refus, sequence } from "./coeur.mjs";
+import { carte, evenement } from "./modele.mjs";
 import { t } from "./i18n.mjs";
 import { analyser as analyserJournal, formater } from "./journal.mjs";
 import { EXIT, SCHEMA, codeDeVerdict, disqueJson, empreintePublique, entreeJson, evenementJson, planJson, surveillanceJson } from "./schema.mjs";
 
 /** @typedef {import("./coeur.mjs").IO} IO */
-/** @typedef {{io:IO, executer:(argv:string[], delaiSec:number)=>Promise<{code:number, sortie:string}>, env:Record<string,string|undefined>, journalTexte:()=>Promise<string>, maintenant?:()=>number}} Deps */
-/** @typedef {{code:number, json:any, lignes:string[]}} Resultat */
+/** @typedef {{io:IO, executer:(argv:string[], delaiSec:number)=>Promise<{code:number, sortie:string}>, env:Record<string,string|undefined>, journalTexte:()=>Promise<string>, maintenant?:()=>number, propres?:()=>Promise<Set<string>>}} Deps */
+/** @typedef {{code:number, json:any, lignes:string[], carte?:import("./modele.mjs").Carte}} Resultat */
 
 export const COMMANDES = Object.freeze(["list", "plan", "why", "eject", "watch", "journal", "doctor", "install", "uninstall", "guard", "mcp", "completions", "version", "help"]);
 const DRAPEAUX_BOOL = ["json", "yes", "dry-run", "auto", "demo", "no-color", "help", "version"];
@@ -94,7 +95,7 @@ export async function cmdWhy(nom, d) {
 
 /**
  * `eject` : la séquence sûre. Les événements sortent un à un par `sur(evenement)` ; le code de sortie est celui du verdict.
- * @param {string} nom @param {Deps} d @param {{confirmer?:(disque:import("./coeur.mjs").Disque)=>Promise<boolean>, sur:(e:any, disque:import("./coeur.mjs").Disque)=>void, empreinte?:string, io?:IO}} o @returns {Promise<Resultat>}
+ * @param {string} nom @param {Deps} d @param {{confirmer?:(disque:import("./coeur.mjs").Disque)=>Promise<boolean>, sur:(e:any, disque:import("./coeur.mjs").Disque)=>void|Promise<void>, empreinte?:string, io?:IO}} o @returns {Promise<Resultat>}
  */
 export async function cmdEject(nom, d, o) {
   const x = await trouver(d, nom); if (!x) return introuvable(nom);
@@ -102,10 +103,10 @@ export async function cmdEject(nom, d, o) {
   if (r.length) return { code: EXIT.REFUSED, json: { schema: SCHEMA, type: "verdict", state: "refused", reason: r.map((y) => y.message).join("; "), exit_code: EXIT.REFUSED }, lignes: [t("cli.plan.refused", { disk: x.nom, raisons: r.map((y) => y.message).join("; ") })] };
   if (o.empreinte !== undefined && o.empreinte !== empreintePublique(x.nom, empreinte(x))) return { code: EXIT.REFUSED, json: { schema: SCHEMA, type: "verdict", state: "refused", reason: "stale_fingerprint", exit_code: EXIT.REFUSED }, lignes: [t("cli.eject.stale")] };
   if (o.confirmer && !(await o.confirmer(x))) return { code: EXIT.REFUSED, json: { schema: SCHEMA, type: "verdict", state: "refused", reason: "not_confirmed", exit_code: EXIT.REFUSED }, lignes: [t("cli.eject.declined")] };
-  let dernier = null;
-  for await (const ev of sequence(x.nom, o.io ?? d.io)) { o.sur(ev, x); dernier = ev; }
+  let dernier = null, fiche = carte(x);
+  for await (const ev of sequence(x.nom, o.io ?? d.io)) { await o.sur(ev, x); dernier = ev; fiche = evenement(fiche, ev, (d.maintenant ?? Date.now)()); }
   const v = dernier && dernier.t === "verdict" ? dernier : { t: "verdict", etat: "echec", raison: "no verdict" };
-  return { code: codeDeVerdict(v.etat), json: evenementJson(v), lignes: [v.raison] };
+  return { code: codeDeVerdict(v.etat), json: evenementJson(v), lignes: [v.raison], carte: fiche };
 }
 
 /** `journal` : les N dernières entrées. @param {number} n @param {Deps} d @returns {Promise<Resultat>} */
@@ -116,7 +117,7 @@ export async function cmdJournal(n, d) {
 
 /**
  * `watch` : surveille les disques USB ; un événement par changement (`sur`). S'arrête quand `signal` s'annule ou après `max` tours (tests).
- * @param {Deps} d @param {{sur:(e:any)=>void, intervalleMs?:number, signal?:AbortSignal, max?:number, attendre?:(ms:number)=>Promise<void>}} o @returns {Promise<Resultat>}
+ * @param {Deps} d @param {{sur:(e:any)=>void, intervalleMs?:number, signal?:AbortSignal, max?:number, attendre?:(ms:number)=>Promise<void>, graceMs?:number}} o @returns {Promise<Resultat>}
  */
 export async function cmdWatch(d, o) {
   const attendre = o.attendre ?? ((ms) => new Promise((ok) => setTimeout(ok, ms)));
@@ -125,7 +126,10 @@ export async function cmdWatch(d, o) {
     await attendre(o.intervalleMs ?? 1000);
     const tous = inventaire(await d.io.inventaire()), delta = comparer(vus, tous);
     for (const x of delta.arrivees) o.sur(surveillanceJson({ type: "arrivee", disque: x.nom }, x));
-    for (const x of delta.retraits) o.sur(surveillanceJson({ type: delta.brutaux.includes(x) ? "retrait-brutal" : "retire-propre", disque: x.nom }));
+    // un retrait « brutal » n'est annoncé qu'après un court délai de grâce ET si aucun processus n'a annoncé le démontage complet (marqueur) : l'échantillonnage rate parfois l'état « démonté »
+    let excuses = d.propres ? await d.propres() : new Set(/** @type {string[]} */ ([]));
+    if (delta.brutaux.some((x) => !excuses.has(x.nom)) && d.propres) { await attendre(o.graceMs ?? 1500); excuses = await d.propres(); }
+    for (const x of delta.retraits) o.sur(surveillanceJson({ type: delta.brutaux.includes(x) && !excuses.has(x.nom) ? "retrait-brutal" : "retire-propre", disque: x.nom }));
     for (const x of tous.filter((y) => y.usb)) { const avant = vus.find((y) => y.nom === x.nom); if (avant && montes(avant).length > 0 && montes(x).length === 0) o.sur({ schema: SCHEMA, type: "unmounted", disk: x.nom }); }
     vus = tous;
   }

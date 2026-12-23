@@ -114,6 +114,10 @@ Deno.test("peaux : « p » demande de changer de peau ; chaque skin rend un écr
   const a = ecran({ couleur: "true", cols: 100, peau: await chargerPeau("basalte"), vivant: true, peauNom: "basalte" }, m, 3, 50).join(""), b = ecran({ couleur: "true", cols: 100, peau: await chargerPeau("riso"), vivant: true, peauNom: "riso" }, m, 3, 50).join("");
   assert(a !== b, "deux peaux donnent deux rendus");
 });
+Deno.test("en-tête : « 1 disque USB » au singulier, « 2 disques USB » au pluriel (jamais « disque(s) »)", () => {
+  const un = { ...modeleVide(), cartes: [carte(disque(usb("sdb", [part("sdb1", null)])))] }, deux = { ...un, cartes: [...un.cartes, carte(disque(usb("sdc", [part("sdc1", null)])))] };
+  assert(texte(ecran(brut(100), un, 0, 40)).includes("1 disque USB") && texte(ecran(brut(100), deux, 0, 40)).includes("2 disques USB")); assert(!texte(ecran(brut(100), deux, 0, 40)).includes("disque(s)"));
+});
 Deno.test("libellés et tailles lisibles", () => {
   assertEquals(taille(123000000000), "114,6 Go"); assertEquals(taille(5242880), "5 Mo");
   assertEquals(libelle({ etape: "demonter", cible: "/dev/sdb1" }), "Démonter — sdb1");
@@ -149,6 +153,11 @@ Deno.test("modèle : un toast expire après 8 s ; le mode (à blanc, démonstrat
   assertEquals(purger(m, 5000).toasts.length, 1); assertEquals(purger(m, 9500).toasts.length, 0);
   for (const [mode, mot] of [["blanc", "MODE À BLANC"], ["demo", "DÉMONSTRATION"]]) assert(texte(ecran(ctx(100), { ...modeleVide(mode) }, 0, 40)).includes(mot));
   assert(!texte(ecran(ctx(100), modeleVide(), 0, 40)).match(/À BLANC|DÉMONSTRATION/));
+});
+Deno.test("modèle : un disque dont un AUTRE processus a annoncé le démontage complet disparaît → aucune alerte brutale, notification « retiré proprement »", () => {
+  const a = majInventaire(modeleVide(), [usb("sdb", [part("sdb1", "/media/user/CLE")])]).modele;
+  const r = majInventaire(a, [], {}, 5, new Set(["sdb"])); assertEquals(r.modele.alertes, []); assertEquals(r.notifications.map((n) => n.type), ["retire-propre"]);
+  assertEquals(majInventaire(a, [], {}, 5, new Set()).modele.alertes.length, 1, "sans marqueur : toujours une alerte brutale");
 });
 Deno.test("modèle : une alerte se ferme (x) ; deux retraits brutaux = deux alertes", () => {
   let m = majInventaire(modeleVide(), [usb("sdb", [part("sdb1", "/media/user/A")]), usb("sdc", [part("sdc1", "/media/user/B")])]).modele;

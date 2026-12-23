@@ -20,13 +20,13 @@ Deno.test("fenêtre : commande en tableau d'arguments, permissions nominatives, 
   const argv = commandeFenetre({ terminal: ["gnome-terminal", "--"], deno: "/usr/local/bin/deno", cli: "/x/cli.mjs", runtime: "/run/user/1000" });
   assertEquals(argv.slice(0, 4), ["gnome-terminal", "--title=ECLUSE-USB", "--geometry=110x40", "--"]);
   assertEquals(argv.slice(-2), ["/x/cli.mjs", "--auto"]);
-  assert(argv.includes("--allow-write=/run/user/1000/ecluse-usb.pid")); assert(!argv.some((a) => /^(-A|--allow-all)$/.test(a)));
+  assert(argv.includes("--allow-write=/run/user/1000/ecluse-usb.pid,/run/user/1000/ecluse-usb")); assert(!argv.some((a) => /^(-A|--allow-all)$/.test(a)));
   assert(permissionsInterface("/r").every((p) => !/^(-A|--allow-all)$/.test(p)));
 });
 Deno.test("fenêtre : le disque ARRIVÉ est celui que l'interface choisit d'emblée (--select) ; un nom douteux n'est jamais transmis", () => {
   const base = { terminal: ["gnome-terminal", "--"], deno: "/d", cli: "/x/cli.mjs", runtime: "/r", etat: "/s/ecluse-usb" };
   const a = commandeFenetre({ ...base, selection: "sdb" }); assertEquals(a.slice(-4), ["/x/cli.mjs", "--auto", "--select", "sdb"]);
-  assert(a.some((x) => x.startsWith("--allow-write=/r/ecluse-usb.pid,/s/ecluse-usb")));
+  assert(a.some((x) => x.startsWith("--allow-write=/r/ecluse-usb.pid,/r/ecluse-usb,/s/ecluse-usb")));
   assert(!commandeFenetre({ ...base, selection: "sdb; rm -rf /" }).includes("--select")); assert(!commandeFenetre(base).includes("--select"));
 });
 Deno.test("pid : une interface vivante bloque la seconde ; pid absurde ou mort → fenêtre fermée", async () => {

@@ -96,6 +96,25 @@ Deno.test("eject : extinction refusée après démontage propre → code 4 ; éc
 });
 
 // ---------------------------------------------------------------- journal / watch
+Deno.test("watch : un disque éjecté PAR UN AUTRE processus (marqueur posé avant l'extinction) disparaît → « clean_removal », jamais « abrupt_removal » (bug vu sur matériel le 2026-12-23)", async () => {
+  const w = monde([usb("sdb", [part("sdb1", "/media/u/A")])]); const ev = []; const marques = new Set(); let tour = 0;
+  w.deps.propres = async () => marques;
+  const attendre = async () => { tour++; if (tour === 2) { marques.add("sdb"); w.io.retraitBrutal("sdb"); } };   // l'autre processus pose son marqueur puis le disque disparaît sans qu'on ait vu « démonté »
+  await cmdWatch(w.deps, { sur: (e) => ev.push(e), max: 3, attendre, graceMs: 0 });
+  assertEquals(ev.map((e) => `${e.type}:${e.disk ?? ""}`), ["snapshot:", "clean_removal:sdb"]);
+});
+Deno.test("watch : sans marqueur, la disparition d'un disque monté reste un retrait BRUTAL (après un délai de grâce) ; un marqueur qui arrive PENDANT la grâce l'excuse", async () => {
+  const brutal = monde([usb("sdb", [part("sdb1", "/media/u/A")])]); const e1 = []; let t1 = 0; brutal.deps.propres = async () => new Set();
+  await cmdWatch(brutal.deps, { sur: (e) => e1.push(e), max: 2, attendre: async () => { t1++; if (t1 === 2) brutal.io.retraitBrutal("sdb"); }, graceMs: 0 });
+  assertEquals(e1.map((e) => e.type), ["snapshot", "abrupt_removal"]);
+  const course = monde([usb("sdb", [part("sdb1", "/media/u/A")])]); const e2 = [], marques = new Set(); let t2 = 0; let graces = 0; course.deps.propres = async () => marques;
+  await cmdWatch(course.deps, { sur: (e) => e2.push(e), max: 3, graceMs: 1500, attendre: async (ms) => { if (ms === 1500) { graces++; marques.add("sdb"); return; } t2++; if (t2 === 2) course.io.retraitBrutal("sdb"); } });
+  assertEquals([graces, e2.map((e) => e.type)], [1, ["snapshot", "clean_removal"]]);
+});
+Deno.test("eject : la fiche finale (étapes + verdict) est rendue pour le journal", async () => {
+  const w = monde([usb("sdb", [part("sdb1", "/media/u/A")])]); const r = await cmdEject("sdb", w.deps, { sur: () => {} });
+  assertEquals([r.carte.verdict.etat, r.carte.evts.filter((e) => e.etat === "ok").length], ["debranchable", 4]);
+});
 Deno.test("journal : N dernières entrées, JSON public sans identifiant interne ; vide → message", async () => {
   const e = (type, d) => ligne(entreeEvenement({ type, disque: d, sens: "info", titre: "", texte: `x ${d}`, cloche: false, bulle: false }, { mode: null, maintenant: Date.parse("2026-12-23T10:00:00Z") }));
   const { deps } = monde([]); deps.journalTexte = async () => e("arrivee", "sdb") + e("retrait-brutal", "sdc") + "ligne tronquée {";

@@ -86,7 +86,7 @@ mutant "why : lsof en échec pris pour « libre »"     'if (res.code > 1) { ver
 mutant "eject : confirmation ignorée"                 'if (o.confirmer && !(await o.confirmer(x)))' 'if (false)' commandes.mjs
 mutant "eject : confirmation sans le disque"          'o.confirmer(x)' 'o.confirmer()' commandes.mjs
 mutant "eject : empreinte périmée acceptée"           'if (o.empreinte !== undefined && o.empreinte !==' 'if (false && o.empreinte !==' commandes.mjs
-mutant "watch : retrait brutal pris pour propre"      'delta.brutaux.includes(x) ? "retrait-brutal" : "retire-propre"' '"retire-propre"' commandes.mjs
+mutant "watch : retrait brutal pris pour propre"      'delta.brutaux.includes(x) && !excuses.has(x.nom) ? "retrait-brutal" : "retire-propre"' '"retire-propre"' commandes.mjs
 mutant "doctor : udisksctl non essentiel"             '["udisksctl", true]' '["udisksctl", false]' commandes.mjs
 mutant "args : option inconnue acceptée"              'else throw new UsageError(t("cli.err.unknown_flag", { flag: a }));' 'else flags[nom] = true;' commandes.mjs
 mutant "install : la simulation écrit"                'if (!o.oui) {' 'if (false) {' installer.mjs
@@ -104,5 +104,12 @@ mutant "mcp : le vrai rangement par défaut"           'const blanc = args.dry_r
 mutant "mcp : écriture annoncée comme inoffensive"    'annotations: { readOnlyHint: false, destructiveHint: true' 'annotations: { readOnlyHint: false, destructiveHint: false' mcp.mjs
 mutant "mcp : JSON invalide mal signalé"              'erreur(null, -32700, "Parse error")' 'erreur(null, -32600, "Parse error")' mcp.mjs
 mutant "mcp : nom de disque non contrôlé"             '!(typeof a.disk === "string" && /^[A-Za-z0-9_-]{2,32}$/.test(a.disk))' '!(typeof a.disk === "string")' mcp.mjs
+mutant "watch : marqueurs ignorés (faux retrait brutal)"   'delta.brutaux.includes(x) && !excuses.has(x.nom) ? "retrait-brutal"' 'delta.brutaux.includes(x) ? "retrait-brutal"' commandes.mjs
+mutant "watch : pas de délai de grâce"                      'if (delta.brutaux.some((x) => !excuses.has(x.nom)) && d.propres) {' 'if (false) {' commandes.mjs
+mutant "modèle : marqueurs ignorés"                         '!propres.has(d.nom) && !m.cartes.some' '!m.cartes.some' modele.mjs
+mutant "interface : marqueur jamais posé"                   'await o.marquer?.(nom);' 'void nom;' tui.mjs
+mutant "marqueur éternel"                                   'if (now - t <= DUREE_MARQUEUR_MS && now - t >= -5000) s.add(nom);' 'if (true) s.add(nom);' marqueurs.mjs
+mutant "marqueurs jamais purgés"                            'else if (now - t > PURGE_MARQUEUR_MS)' 'else if (false)' marqueurs.mjs
+mutant "marqueur à nom douteux accepté"                     '|| !/^[A-Za-z0-9_-]{2,32}$/.test(nom)) return false;' ') return false;' marqueurs.mjs
 echo
 if [ "$FAIL" = 0 ]; then echo "ECLUSE-USB : VERT"; exit 0; else echo "ECLUSE-USB : ROUGE"; exit 1; fi

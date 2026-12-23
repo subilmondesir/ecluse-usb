@@ -34,7 +34,7 @@ export async function* touchesStdin(stdin) {
 /**
  * Lance l'interface. Rend quand l'utilisateur quitte (q, Ctrl-C) ou, en mode `auto`, quand plus aucun disque ne reste.
  * @param {{io:import("./coeur.mjs").IO, mode?:"blanc"|"demo"|null, caps:()=>Caps, peau:any, ecrire:(s:string)=>void, entrees:AsyncIterable<string>, notifier:(n:import("./modele.mjs").Notification)=>Promise<void>,
- *   options?:()=>Promise<Record<string,string>>, auto?:boolean, intervalleMs?:number, imageMs?:number, fermetureMs?:number, maintenant?:()=>number,
+ *   options?:()=>Promise<Record<string,string>>, propres?:()=>Promise<Set<string>>, marquer?:(nom:string)=>Promise<unknown>, auto?:boolean, intervalleMs?:number, imageMs?:number, fermetureMs?:number, maintenant?:()=>number,
  *   surTouche?:(t:string)=>void, journaliser?:(e:import("./journal.mjs").Entree)=>unknown, selection?:string, peaux?:Record<string,any>, peauNom?:string}} o
  * @returns {Promise<{modele:Modele}>}
  */
@@ -55,7 +55,7 @@ export async function lancer(o) {
   };
   const rafraichir = async () => {
     try {
-      const blocs = await o.io.inventaire(), opts = o.options ? await o.options() : {}, r = majInventaire(m, blocs, opts, now());
+      const blocs = await o.io.inventaire(), opts = o.options ? await o.options() : {}, r = majInventaire(m, blocs, opts, now(), o.propres ? await o.propres() : undefined);
       m = purger(r.modele, now());
       for (const n of r.notifications) { await o.notifier(n); await jrn(entreeEvenement(n, { mode: m.mode, maintenant: now() })); }
       if (m.cartes.length > 0) { avuDisque = true; dernierDisque = now(); }
@@ -65,6 +65,7 @@ export async function lancer(o) {
   const ranger = async (/** @type {string} */ nom) => {
     for await (const ev of sequence(nom, o.io)) {
       const c = m.cartes.find((x) => x.disque.nom === nom); if (!c) continue;
+      if (ev.t === "etape" && ev.etape === "eteindre" && ev.etat === "en-cours") { try { await o.marquer?.(nom); } catch { /* le marqueur est un confort : sans lui, un autre observateur pourrait annoncer un retrait brutal à tort */ } }
       m = remplacer(m, evenement(c, ev, now()));
       if (ev.t === "verdict") {
         await o.notifier(ev.etat === "debranchable"

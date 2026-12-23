@@ -11,11 +11,13 @@ import { detecterLangue, fixerLangue, t } from "./i18n.mjs";
 import { cmdInstall, PERMISSIONS_GARDIEN } from "./installer.mjs";
 import { dossier, ligne } from "./journal.mjs";
 import { EXIT, evenementJson } from "./schema.mjs";
+import { dossierMarqueurs, fichiersReels, poser, propres } from "./marqueurs.mjs";
+import { entreeRangement } from "./journal.mjs";
 import { ioABlanc, ioReel, lancerCommande, notifier, optionsMontage } from "./systeme.mjs";
 import { lancer, touchesStdin } from "./tui.mjs";
 import { libelle } from "./vue.mjs";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 const enc = new TextEncoder();
 const out = (/** @type {string} */ s) => Deno.stdout.writeSync(enc.encode(s + "\n")), err = (/** @type {string} */ s) => Deno.stderr.writeSync(enc.encode(s + "\n"));
 const envDe = () => Object.fromEntries(["ECLUSE_USB_LANG", "LC_ALL", "LC_MESSAGES", "LANG", "XDG_SESSION_TYPE", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "HOME", "NO_COLOR"].map((k) => [k, Deno.env.get(k)]));
@@ -35,7 +37,8 @@ export async function main(argv) {
   if (cmd === "mcp") { const { servirMcp } = await import("./mcp.mjs"); return await servirMcp({ env }); }
 
   const reel = a.flags.demo ? ioDemo({ pause: 0 }) : ioReel();
-  const deps = { io: reel, executer: a.flags.demo ? (/** @type {string[]} */ argv, /** @type {number} */ d) => reel.executer(argv, d) : lancerCommande, env, journalTexte: async () => (dossierJournal ? await Deno.readTextFile(`${dossierJournal}/journal.jsonl`).catch(() => "") : "") };
+  const marq = { dossier: dossierMarqueurs(env), fichiers: fichiersReels(), maintenant: Date.now }, propresFn = () => propres(marq), poserFn = (/** @type {string} */ nom) => poser(nom, marq);
+  const deps = { propres: propresFn, io: reel, executer: a.flags.demo ? (/** @type {string[]} */ argv, /** @type {number} */ d) => reel.executer(argv, d) : lancerCommande, env, journalTexte: async () => (dossierJournal ? await Deno.readTextFile(`${dossierJournal}/journal.jsonl`).catch(() => "") : "") };
   const couleur = !a.flags["no-color"] && !env.NO_COLOR && Deno.stdout.isTerminal();
   const peau = await chargerPeau("basalte"), ctx = { couleur: couleur ? detecter({ terminal: true }).couleur : "none", cols: 100, peau };
   const c = { ok: (/** @type {string} */ s) => `${sens(ctx, "ok")}${gras(ctx.couleur)}${s}${z(ctx.couleur)}`, warn: (/** @type {string} */ s) => `${sens(ctx, "warn")}${s}${z(ctx.couleur)}`, bad: (/** @type {string} */ s) => `${sens(ctx, "bad")}${gras(ctx.couleur)}${s}${z(ctx.couleur)}`, dim: (/** @type {string} */ s) => `${doux(ctx.couleur)}${s}${z(ctx.couleur)}` };
@@ -61,12 +64,14 @@ export async function main(argv) {
       const r = await cmdEject(disque, { ...deps, io: blanc ? ioABlanc(reel) : reel }, {
         io: blanc ? ioABlanc(reel) : reel,
         confirmer: blanc || oui ? undefined : async (x) => { const rep = (prompt(t("cli.eject.confirm", { disk: x.nom, n: montes(x).length })) ?? "").trim().toLowerCase(); return ["y", "yes", "o", "oui"].includes(rep); },
-        sur: (ev, d) => {
+        sur: async (ev, d) => {
+          if (ev.t === "etape" && ev.etape === "eteindre" && ev.etat === "en-cours" && !blanc && !a.flags.demo) await poserFn(d.nom);   // AVANT l'extinction : un observateur qui voit le disque disparaître sait que c'est propre
           if (json) { out(JSON.stringify(evenementJson(ev))); return; }
           if (ev.t === "etape" && ev.etat !== "en-cours") out(`${ev.etat === "ok" ? c.ok("✔") : ev.etat === "refus" ? c.warn("⚠") : c.bad("✘")} ${libelle(ev, d)}${ev.detail ? c.dim("  " + ev.detail) : ""}`);
           if (ev.t === "verdict") out((ev.etat === "debranchable" ? c.ok : ev.etat === "demonte-non-eteint" ? c.warn : c.bad)(ev.raison));
         },
       });
+      if (dossierJournal && !a.flags.demo && r.carte && r.carte.evts.length > 0) { try { await Deno.mkdir(dossierJournal, { recursive: true }); await Deno.writeTextFile(`${dossierJournal}/journal.jsonl`, ligne(entreeRangement(r.carte, { mode: blanc ? "blanc" : null, maintenant: Date.now() })), { append: true }); } catch { /* le journal est un confort */ } }
       if (!json && r.json?.error) out(r.lignes.join("\n"));
       if (json && r.json?.error) out(JSON.stringify(r.json));
       return r.code;
@@ -103,7 +108,7 @@ export async function main(argv) {
       selection: typeof a.flags.select === "string" ? a.flags.select : undefined, entrees: touchesStdin(Deno.stdin),
       journaliser: demo || !dossierJournal ? undefined : async (e) => { await Deno.mkdir(dossierJournal, { recursive: true }); await Deno.writeTextFile(`${dossierJournal}/journal.jsonl`, ligne(e), { append: true }); },
       caps: () => { const k = detecter(); return { vivant: k.vivant, couleur: k.couleur, cols: k.cols, rows: k.rows, utf8: k.utf8 }; },
-      options: demo ? async () => ({}) : optionsMontage, notifier: (n) => notifier(n, ecrire),
+      options: demo ? async () => ({}) : optionsMontage, propres: propresFn, marquer: demo ? undefined : poserFn, notifier: (n) => notifier(n, ecrire),
       surTouche: (k) => { if (demo && k === "b" && "retraitBrutal" in reel) /** @type {any} */ (reel).retraitBrutal(/** @type {any} */ (reel).blocs[0]?.name ?? ""); },
     });
   } finally { try { Deno.removeSync(pidFichier); } catch { /* déjà retiré */ } ecrire("\x1b[?25h\x1b[?1049l"); try { Deno.stdin.setRaw(false); } catch { /* déjà restauré */ } }

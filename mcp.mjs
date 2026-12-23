@@ -10,9 +10,10 @@ import { empreinte, inventaire } from "./coeur.mjs";
 import { t } from "./i18n.mjs";
 import { dossier } from "./journal.mjs";
 import { EXIT, SCHEMA, evenementJson, empreintePublique } from "./schema.mjs";
+import { dossierMarqueurs, fichiersReels, poser } from "./marqueurs.mjs";
 import { ioABlanc, ioReel, lancerCommande } from "./systeme.mjs";
 
-export const VERSION_MCP = "0.1.0";
+export const VERSION_MCP = "0.1.1";
 const PROTOCOLES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const NOM_DISQUE = { type: "string", pattern: "^[A-Za-z0-9_-]{2,32}$", description: "Disk name as shown by `usb_list` (for example sdb)." };
 
@@ -69,7 +70,7 @@ export async function appelerOutil(nom, args, deps, o) {
     default: {   // usb_eject
       const blanc = args.dry_run !== false, evts = /** @type {any[]} */ ([]);
       const io = blanc ? ioABlanc(o.ioReel) : o.ioReel;
-      const res = await cmdEject(args.disk, deps, { io, empreinte: args.fingerprint, sur: (e) => evts.push(evenementJson(e)) });
+      const res = await cmdEject(args.disk, deps, { io, empreinte: args.fingerprint, sur: async (e, d) => { evts.push(evenementJson(e)); if (!blanc && e.t === "etape" && e.etape === "eteindre" && e.etat === "en-cours") await poser(d.nom, { dossier: dossierMarqueurs(deps.env ?? {}), fichiers: fichiersReels(), maintenant: Date.now }); } });
       r = { code: res.code, json: { schema: SCHEMA, dry_run: blanc, exit_code: res.code, events: evts, result: res.json }, lignes: res.lignes };
     }
   }

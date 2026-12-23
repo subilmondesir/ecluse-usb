@@ -11,7 +11,7 @@ const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const caps = () => ({ vivant: false, couleur: "none", cols: 100, rows: 60 });
 
 /** Joue une scène : `scenario(api)` pousse des touches ; renvoie { sortie, notifs, modele, io }. */
-async function jouer(scenario, { io = ioDemo({ pause: 0 }), auto = false, selection, journaliser } = {}) {
+async function jouer(scenario, { io = ioDemo({ pause: 0 }), auto = false, selection, journaliser, marquer, propres } = {}) {
   let sortie = ""; const notifs = [], file = []; let reveil = null;
   const entrees = (async function* () { for (;;) { while (file.length) yield file.shift(); await new Promise((ok) => { reveil = ok; }); } })();
   const api = {
@@ -20,7 +20,7 @@ async function jouer(scenario, { io = ioDemo({ pause: 0 }), auto = false, select
     sortie: () => sortie, estTermine: () => termine,
   };
   let termine = false;
-  const fini = lancer({ io, peau, caps, ecrire: (s) => { sortie += s; }, entrees, notifier: async (n) => { notifs.push(n); }, intervalleMs: 10, imageMs: 10, fermetureMs: 40, auto, selection, journaliser });
+  const fini = lancer({ io, peau, caps, ecrire: (s) => { sortie += s; }, entrees, notifier: async (n) => { notifs.push(n); }, intervalleMs: 10, imageMs: 10, fermetureMs: 40, auto, selection, journaliser, marquer, propres });
   fini.then(() => { termine = true; });
   const garde = setTimeout(() => api.touche("ctrl-c"), 8000);
   await scenario(api); const r = await fini; clearTimeout(garde);
@@ -43,6 +43,16 @@ Deno.test("boucle : rangement complet d'un disque — l'écran affiche « DÉBRA
   assert(!r.io.journal.some((l) => l.includes("sdc")), "le disque non choisi n'est pas touché");
 });
 
+Deno.test("boucle : le marqueur de retrait propre est posé AVANT l'extinction (et une seule fois)", async () => {
+  const io = ioDemo({ pause: 0 }); const marques = [];
+  const r = await jouer(async (a) => { await a.attendre("sdb"); a.touche("entree"); await a.attendre("VOUS POUVEZ DÉBRANCHER"); a.touche("q"); }, { io, marquer: async (nom) => { marques.push([nom, io.journal.some((l) => l.includes("power-off"))]); } });
+  assertEquals(marques, [["sdb", false]], "posé une fois, quand l'extinction n'avait pas encore été lancée"); assert(r.io.journal.some((l) => l.includes("power-off -b /dev/sdb")));
+});
+Deno.test("boucle : un disque éjecté ailleurs (marqueur d'un autre processus) ne déclenche aucune alerte brutale dans l'interface ouverte", async () => {
+  const io = ioDemo({ pause: 0 });
+  const r = await jouer(async (a) => { await a.attendre("sdb"); a.io.retraitBrutal("sdb"); await dormir(80); a.touche("q"); }, { io, propres: async () => new Set(["sdb"]) });
+  assertEquals(r.modele.alertes, []); assert(!r.sortie.includes("RETRAIT BRUTAL"));
+});
 Deno.test("boucle : retrait BRUTAL — alerte rouge à l'écran, notification critique avec cloche ; « x » ferme l'alerte", async () => {
   const r = await jouer(async (a) => {
     await a.attendre("sdb"); a.io.retraitBrutal("sdb"); await a.attendre("RETRAIT BRUTAL"); a.touche("x"); await dormir(50); a.touche("q");

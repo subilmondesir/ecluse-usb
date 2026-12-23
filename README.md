@@ -77,7 +77,7 @@ The same guard as the CLI applies whatever the agent says.
 
 ## What is proven, and what is not
 
-**Proven by automated tests (hermetic: fake disks and fake tools, no hardware).** Replay everything with `deno task test` (141 tests) and `bash test.sh` (the same plus **80 mutants**:
+**Proven by automated tests (hermetic: fake disks and fake tools, no hardware).** Replay everything with `deno task test` (154 tests) and `bash test.sh` (the same plus **87 mutants**:
 each one deliberately breaks a safety rule — for example “accept a non-USB disk”, “force the unmount”, “skip the re-check before power-off” — and the suite must turn red).
 
 | Claim | Where it is proven |
@@ -101,7 +101,7 @@ polkit allowed `power-off` without a password both from a terminal and from the 
 re-plugging it opened the guard window with bell and notification; the **x86_64 release binary** downloaded from GitHub passed its SHA-256 check and ran `doctor` correctly (maintainer, 2026-12-23); a 1 TB multi-partition disk was *planned* in rehearsal mode. The 0.1.0 CLI commands `doctor`, `list`, `plan`, `why` and `eject --dry-run` ran correctly against two real USB disks (the 1 TB disk with six partitions and the NTFS stick) — `plan` and `--dry-run` execute nothing. `ecluse-usb eject` then ran **for real** on both (as reported by the maintainer, 2026-12-23): the NTFS stick (4 steps) and the 1 TB disk with four mounted partitions (13 steps), each ending with “you can unplug”.
 
 **Not yet proven — please help:** **the aarch64 release binary has never been run on aarch64 hardware** (it is built by the CI workflow); KDE / XFCE / X11 / other distributions; ext4, exFAT, btrfs and LUKS volumes *ejected for real* (only NTFS has been); SD-card readers and USB-NVMe bridges;
-the 0.1.0 CLI sub-commands `watch`, `install` and `mcp` against real disks, systemd and MCP clients (they are tested against fake ones; the compiled binary was exercised on a machine without USB disks).
+the CLI sub-commands `install` and `mcp` against systemd and MCP clients, and `watch` after its 0.1.1 fix (the first real run, on 0.1.0, exposed a false “abrupt removal” after a clean eject from another terminal; fixed with eject markers and checked against fakes only) (they are tested against fake ones; the compiled binary was exercised on a machine without USB disks).
 
 **What it cannot do — said plainly:**
 

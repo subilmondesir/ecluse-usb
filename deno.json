@@ -1,9 +1,9 @@
 {
   "name": "ecluse-usb",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "exports": "./cli.mjs",
   "tasks": {
-    "run": "deno run --allow-read --allow-env --allow-write=$XDG_RUNTIME_DIR/ecluse-usb.pid,$HOME/.local/state/ecluse-usb,$HOME/.config/systemd/user --allow-run=lsblk,findmnt,udisksctl,lsof,sync,notify-send,gdbus,pkcheck,systemctl,journalctl,gnome-terminal,konsole,xterm cli.mjs",
+    "run": "deno run --allow-read --allow-env --allow-write=$XDG_RUNTIME_DIR/ecluse-usb.pid,$XDG_RUNTIME_DIR/ecluse-usb,$HOME/.local/state/ecluse-usb,$HOME/.config/systemd/user --allow-run=lsblk,findmnt,udisksctl,lsof,sync,notify-send,gdbus,pkcheck,systemctl,journalctl,gnome-terminal,konsole,xterm cli.mjs",
     "guard": "deno run --allow-read=/proc,/run/user --allow-env=XDG_RUNTIME_DIR,XDG_STATE_HOME,HOME,LANG,LC_ALL,LC_MESSAGES,ECLUSE_USB_LANG --allow-run=gdbus,lsblk,pkcheck,notify-send,gnome-terminal,konsole,xterm cli.mjs guard",
     "test": "deno test --allow-read --allow-run=deno,sleep,outil-inexistant --allow-env",
     "mutants": "bash test.sh",
