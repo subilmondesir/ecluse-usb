@@ -7,7 +7,7 @@
     "guard": "deno run --allow-read=/proc,/run/user --allow-env=XDG_RUNTIME_DIR,XDG_STATE_HOME,HOME,LANG,LC_ALL,LC_MESSAGES,ECLUSE_USB_LANG --allow-run=gdbus,lsblk,pkcheck,notify-send,gnome-terminal,konsole,xterm cli.mjs guard",
     "test": "deno test --allow-read --allow-run=deno,sleep,outil-inexistant --allow-env",
     "mutants": "bash test.sh",
-    "compile": "deno compile --allow-read=/proc,/run/user,/home --allow-env --allow-write=/run/user,/home --allow-run=lsblk,findmnt,udisksctl,lsof,sync,notify-send,gdbus,pkcheck,systemctl,journalctl,gnome-terminal,konsole,xterm --include vendor/scene-terminal/peaux cli.mjs"
+    "compile": "deno compile --allow-read=/proc,/run/user,/home --allow-env --allow-write=/run/user,/home --allow-run=lsblk,findmnt,udisksctl,lsof,sync,notify-send,gdbus,pkcheck,systemctl,journalctl,gnome-terminal,konsole,xterm --include vendor/scene-terminal/peaux"
   },
   "license": "Apache-2.0"
 }
